@@ -1,0 +1,6 @@
+# E-SCIM runtime and test dependencies (Python 3.10 or newer)
+streamlit>=1.40
+mysql-connector-python>=8.0.33
+pandas>=2.0
+python-dotenv>=1.0
+pytest>=8.0

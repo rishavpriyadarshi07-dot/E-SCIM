@@ -1,0 +1,11 @@
+# Forces the light theme so the navy/white/teal design is readable even when
+# Windows / the browser is set to dark mode.
+[theme]
+base = "light"
+primaryColor = "#0E9F9A"
+backgroundColor = "#F6F8FB"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B2B40"
+
+[browser]
+gatherUsageStats = false
