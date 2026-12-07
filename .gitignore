@@ -179,3 +179,9 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# IDE / local editor settings
+.vscode/
+
+# Accidental nested git folder (kept local only)
+/E-SCIM new/
