@@ -1,127 +1,156 @@
-# E-SCIM | Intelligent Order Management System
+# E-SCIM — E-Commerce Supply Chain & Order Management System
 
-**E-Commerce Supply Chain & Intelligent Order Management System** - DBMS course project (MySQL 8.0 + Python + Streamlit)
+[![CI](https://github.com/rishavpriyadarshi07-dot/E-SCIM/actions/workflows/ci.yml/badge.svg)](https://github.com/rishavpriyadarshi07-dot/E-SCIM/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-0E9F9A)
 
-| Team member | Register no. |
+**E-SCIM** is a full-stack, database-backed **E-Commerce Supply Chain & Order Management System** built with **Python**, **Streamlit**, and **MySQL 8.0**. It models an end-to-end retail supply chain across **16 normalized relational tables** and the `Active_Shipment_Tracking` SQL view—featuring ACID order transactions, warehouse stock locking, role-separated CRUD modules, a live SQL Analytics Lab, and an isolated automated `pytest` suite.
+
+---
+
+## Visual Preview
+
+<table>
+  <tr>
+    <td align="center"><b>Live KPI Dashboard</b><br><img src="docs/screenshots/01_dashboard.png" alt="Live KPI Dashboard" width="100%"/></td>
+    <td align="center"><b>Guided Transactional Order Workflow</b><br><img src="docs/screenshots/04_new_order_workflow.png" alt="Order Workflow" width="100%"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>SQL Analytics Lab (Multi-table JOIN)</b><br><img src="docs/screenshots/07_sql_lab_q4_join.png" alt="SQL Analytics Lab" width="100%"/></td>
+    <td align="center"><b>Live Schema & ER Diagram Inspector</b><br><img src="docs/screenshots/09_er_diagram.png" alt="ER Diagram" width="100%"/></td>
+  </tr>
+</table>
+
+> Additional screenshots (customer browsing, low-stock reporting, shipment tracking, and joined order views) are available in [`docs/screenshots/`](docs/screenshots/).
+
+---
+
+## Engineering Highlights
+
+- **ACID Order & Inventory Transactions:** Placing an order executes inside a single MySQL transaction (`database/connection.py`) that writes `ORDERS` and `ORDER_ITEM`, verifies and deducts warehouse `INVENTORY`, creates a `Packed` `SHIPMENT`, and optionally logs a `PAYMENT`—rolling back atomically on any validation error, stock shortfall, or failure.
+- **Idempotent Stock & Lifecycle Rules:** Stock is deducted exactly once when an order's initial shipment is created. Order edits adjust inventory by the quantity delta only; cancellations restore stock once; paid, dispatched, or delivered orders cannot be deleted.
+- **SQL-Injection-Safe Data Layer:** Every query binds parameters (`%s` / `%(name)s`). Table and column names in the generic CRUD engine (`services/base.py`, `services/entities.py`) come strictly from code-defined constants.
+- **Database Introspection & Analytics:** Live inspection of `information_schema` (tables, columns, foreign keys, `CHECK` constraints) alongside a 12-query read-only **SQL Analytics Lab** (`services/reporting_service.py`) covering aggregations, `GROUP BY`/`HAVING`, `INNER`/`LEFT JOIN`, subqueries, and SQL views.
+- **Isolated Automated Test Suite:** Tests (`tests/`) automatically redirect `DB_NAME` to an isolated `retail_system_test` database, re-seeding before every test so live data is never modified. Verified in CI against MySQL 8.0 via GitHub Actions.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Streamlit Views (views/)"] --> Widgets["Shared UI & CRUD Widgets (ui/)"]
+    Widgets --> Services["Business & Transaction Services (services/)"]
+    Services --> DB["Parameterized DB & Tx Helpers (database/)"]
+    DB --> MySQL[("MySQL 8.0 (16 Tables + View)")]
+```
+
+- **`views/`** — 13 interactive Streamlit modules (Dashboard, Customers, Products, Suppliers, Inventory, Orders, Payments, Shipments, Returns & Refunds, Reviews, Search & Tracking, SQL Analytics Lab, Database Info).
+- **`ui/`** — Reusable tables, status badges, paginators, two-step delete confirmations, and generic CRUD form builders.
+- **`services/`** — Pure Python business logic decoupled from Streamlit (input validation, transactional order workflows, inventory locking, return/refund rules, search, and reporting).
+- **`database/`** — Connection pooling/error translation, schema DDL, views, seed data, migration script, and standalone CLI setup tool.
+
+---
+
+## Core Modules
+
+| Module | Capabilities |
 |---|---|
-| Rishav Priyadarshi | 25BCE2026 |
-| Maanya Pankil Patel | 25BCE2021 |
+| **Dashboard** | 10 live MySQL KPIs, 6 charts (orders, warehouse stock, categories, payments), low-stock alerts, recent orders |
+| **Customers** | Search, sort, paginate, inspect customer order history, validated CRUD |
+| **Products & Categories** | Category/seller filtering, positive-price validation, CRUD |
+| **Sellers & Suppliers** | Seller/supplier management and M:N supplier–product linking |
+| **Warehouses & Inventory** | Warehouse CRUD, validated stock adjustments, low-stock threshold reporting |
+| **Orders & Order Items** | Single-transaction order placement, item editing with delta stock updates, cancellation & lifecycle guards |
+| **Payments** | Payment record logging, status transitions, delete protection rules |
+| **Shipments & Deliveries** | Dispatch tracking, delivery recording, live `Active_Shipment_Tracking` SQL view |
+| **Returns & Refunds** | Delivered-item verification and refund amount validation (`refund <= item value`) |
+| **Product Reviews** | Verified-purchase enforcement (`1–5` rating) and average rating aggregation |
+| **Search & Tracking** | Parameterized multi-entity search and live tracking lookup by tracking number |
+| **SQL Analytics Lab** | 12 live parameterized SQL queries with SQL source, output, and explanation |
+| **Database Information** | Live `information_schema` explorer for tables, FKs, `CHECK` constraints, and ER diagram |
 
-Final demonstration: 26 October 2026.
+---
 
-E-SCIM turns the Review-1 / Review-2 database design (13 tables + the `Active_Shipment_Tracking` view) into a working
-application: real MySQL connectivity, CRUD for every entity, search, an order workflow with transactions and
-stock control, low-stock reporting and a SQL Analytics Lab. "Intelligent" features such as demand forecasting or
-automated replenishment are **future scope only** and are *not* implemented (see the report, section 22).
+## Quick Start
 
-## Quick start (Windows - full guide in [docs/windows_setup.md](docs/windows_setup.md))
+### Prerequisites
+- Python **3.10+**
+- Running **MySQL 8.0** server
+
+### Setup & Run (Windows PowerShell)
 
 ```powershell
+git clone https://github.com/rishavpriyadarshi07-dot/E-SCIM.git
+cd E-SCIM
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env            # then edit .env: DB_USER and DB_PASSWORD
-python -m database.setup_db       # creates database retail_system, tables, view and demo data (re-runnable)
+
+copy .env.example .env          # Edit .env with your MySQL DB_USER and DB_PASSWORD
+python -m database.setup_db     # Creates `retail_system`, tables, view, and demo seed data (re-run safe)
 streamlit run app.py
 ```
 
-Run the automated tests (they use the separate database `retail_system_test`, never your demo data):
+*(On macOS/Linux, activate the virtual environment with `source .venv/bin/activate` and use `cp .env.example .env`.)*
+
+### Run Automated Tests
+
+Tests automatically isolate themselves inside `retail_system_test` and never modify `retail_system`:
 
 ```powershell
 python -m pytest
 ```
 
-## What the application does
+To reset the demo database back to its initial seed state:
 
-| Sidebar section | Features (all against MySQL) |
-|---|---|
-| Dashboard | 10 live KPIs, 6 charts, low-stock table, recent orders |
-| Customers | Browse / search / sort / paginate, details + order history, add, edit, delete |
-| Products & Categories | CRUD, category/seller filters, price validation |
-| Sellers & Suppliers | CRUD for sellers, suppliers and the supplier-product (M:N) links |
-| Warehouses & Inventory | Inventory CRUD, validated stock adjustment, low-stock report, stock per warehouse, warehouse CRUD |
-| Orders & Order Items | Guided order workflow (stock check, totals, payment record, shipment) in one transaction; search; full connected view; edit items, cancel, delete |
-| Payments | Records only (no gateway): add, status workflow, search, delete rules |
-| Shipments & Deliveries | Create, dispatch, record delivery, search, `Active_Shipment_Tracking` view |
-| Returns & Refunds | CRUD with business rules (delivered items only, refund <= value) |
-| Product Reviews | CRUD (verified purchase, 1-5 rating) and average rating report |
-| Search & Tracking | Parameterised search of customers, products (price range, supplier), orders, shipments, warehouses, inventory; track by tracking number |
-| SQL Analytics Lab | 12 prewritten read-only queries (SELECT/WHERE/ORDER BY, aggregates, GROUP BY/HAVING, INNER and LEFT JOIN, subqueries, view, low stock, history, payments) executed live, with SQL, result and explanation |
-| Database Information | Live tables, columns, foreign keys, CHECK constraints and an ER diagram from `information_schema` |
+```powershell
+python -m database.setup_db --reset
+```
 
-### Order lifecycle (the rule set implemented)
+---
 
-1. **Place order** - one transaction writes `ORDERS`, `ORDER_ITEM`, deducts stock, creates a `Packed` `SHIPMENT`
-   from the chosen warehouse and (optionally) the `PAYMENT` record. Any failure rolls everything back.
-   Status = `Processing` if the payment is Completed, otherwise `Placed`.
-2. **Stock is deducted exactly once** (when the first shipment record exists). Editing items moves stock by the
-   difference only; extra (split) shipments never deduct again; cancelling restores stock once.
-3. **Dispatch** (carrier + tracking number + date) -> order `Shipped`. **Record delivery as Delivered** -> shipment and
-   order `Delivered`.
-4. **Cancel** (only while Placed/Processing and not dispatched) restores stock, cancels the shipment, marks the payment
-   Refunded (if it was Completed) or Failed (if it was Pending). Payments are database records only.
-5. Only **cancelled** orders can be deleted; paid, dispatched or delivered orders are protected.
-
-## Project structure
+## Project Structure
 
 ```text
 E-SCIM/
-├── app.py                      Streamlit entry point (header, sidebar navigation, connection check)
-├── requirements.txt  .env.example  .gitignore  pytest.ini
-├── config/settings.py          reads .env (no secrets in code)
+├── app.py                      # Streamlit entry point, navigation & DB health check
+├── config/settings.py          # Environment-driven DB configuration (.env)
 ├── database/
-│   ├── connection.py           parameterised query/execute/transaction helpers, friendly connection errors
-│   ├── errors.py               exception types + MySQL error translation
-│   ├── setup_db.py             create / seed / reset tool  (python -m database.setup_db)
-│   ├── schema.sql  views.sql  seed.sql  queries.sql  reset_demo.sql
-│   └── migrate_existing.sql    upgrades an existing Review-2 database in place
-├── services/                   business logic (no Streamlit code)
-│   ├── validators.py           input validation
-│   ├── base.py  entities.py    generic CRUD engine + entity definitions (customers, products, suppliers, ...)
-│   ├── rules.py                return / refund / review rules
-│   ├── inventory_service.py    stock locking, adjustment, low stock
-│   ├── order_service.py        order workflow and lifecycle
-│   ├── payment_service.py  shipment_service.py
-│   ├── search_service.py       joined searches and tracking
-│   └── reporting_service.py    dashboard metrics + SQL Lab catalogue (generates queries.sql)
-├── ui/                         shared widgets (components.py, crud.py, styles.py)
-├── views/                      one module per sidebar section (named views/ because Streamlit reserves pages/)
-├── tests/                      pytest suite (7 modules) + fixtures
-├── docs/                       audit.md, final_project_report.md, test_report.md, demo_script.md,
-│                               windows_setup.md, screenshots/
-└── presentation/final_presentation_outline.md
+│   ├── connection.py           # Parameterized query/execute/transaction context manager
+│   ├── errors.py               # MySQL error code translation into user-friendly exceptions
+│   ├── setup_db.py             # CLI setup / seed / reset runner
+│   ├── schema.sql              # 16 normalized tables with FK & CHECK constraints
+│   ├── views.sql               # Active_Shipment_Tracking SQL view
+│   ├── seed.sql                # Re-runnable demo dataset
+│   ├── queries.sql             # Generated SQL Analytics Lab query reference
+│   ├── reset_demo.sql          # Demo reset script
+│   └── migrate_existing.sql    # In-place schema migration script
+├── services/                   # Business logic & transaction layer (no Streamlit dependency)
+├── ui/                         # Shared Streamlit widgets, styling & CRUD helpers
+├── views/                      # Sidebar views
+├── tests/                      # 7 pytest modules + test fixtures
+├── docs/                       # Reports, setup guide, audit, demo script & screenshots
+└── .github/workflows/ci.yml    # GitHub Actions CI running pytest against MySQL 8.0
 ```
 
-Rationale for deviations from the suggested tree (`views/` instead of `pages/`, one generic CRUD engine instead of
-separate customer/product services): see [docs/audit.md](docs/audit.md) section 7.
+---
 
-## Database scripts
+## Documentation
 
-| File | Purpose | Re-run safe? |
-|---|---|---|
-| `schema.sql` | 16 tables (13 from Review 2 + RETURNS, REFUND, REVIEW) | Yes (`IF NOT EXISTS`) |
-| `views.sql` | `Active_Shipment_Tracking` | Yes (`CREATE OR REPLACE`) |
-| `seed.sql` | Demo data (Review-2 rows + extras) | Yes - no duplicates, never overwrites your edits |
-| `queries.sql` | The 12 SQL Lab queries (generated from the app's catalogue) | Read-only |
-| `reset_demo.sql` | **Deletes all rows** to restore the demo | Only on the demo DB |
-| `migrate_existing.sql` | Upgrade an existing Review-2 DB | **Run once** |
+- [Windows Setup Guide](docs/windows_setup.md)
+- [Final Project Report](docs/final_project_report.md)
+- [Test Plan & Test Report](docs/test_report.md)
+- [Schema & Review Audit](docs/audit.md)
+- [Live Demo Script](docs/demo_script.md)
+- [Presentation Outline](presentation/final_presentation_outline.md)
 
-`python -m database.setup_db --reset` asks you to type the database name before deleting anything.
+---
 
-## Security and integrity notes
+## Authors & License
 
-* Every SQL statement uses bound parameters; table/column names come from code constants, never from user input.
-* Credentials live in `.env` (ignored by git); `.env.example` holds placeholders; error messages never show the password.
-* Foreign-key checks are never disabled by the application (the one-off migration script switches them off only
-  around a type-preserving `ALTER` and switches them back on).
-* The SQL Analytics Lab runs only the fixed, read-only statements in the catalogue; there is deliberately no free
-  SQL console.
-* Deleting a record that other records reference is refused with an explanation (no silent cascades).
-
-## Documents
-
-* [docs/final_project_report.md](docs/final_project_report.md) - final report
-* [docs/test_report.md](docs/test_report.md) - test plan and **actual** results
-* [docs/demo_script.md](docs/demo_script.md) - 8-10 minute live demonstration
-* [presentation/final_presentation_outline.md](presentation/final_presentation_outline.md) - 15-slide outline
-* [docs/audit.md](docs/audit.md) - how Review 1 / Review 2 were reconciled
+Built by **Rishav Priyadarshi** and **Maanya Pankil Patel** as a Database Management Systems (DBMS) engineering project.  
+Released under the [MIT License](LICENSE).
